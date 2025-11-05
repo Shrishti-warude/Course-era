@@ -3,13 +3,14 @@
 // above 2 lines will do the same work as this one line given below 
  
  const {Router} = require("express")
- const {userModel} = require("../DB");
+ const {userModel, purchaseModel, courseModel} = require("../DB");
  const bcrypt = require("bcrypt");
  const {z} = require("zod")
  const jwt = require("jsonwebtoken");
- const {JWT_SECRET_user} = require("../config.js");
+ const JWT_SECRET_user =process.env.JWT_SECRET_user;
 
- const {userMiddlewear} = require("../Backend/middlewear/user.js");
+//  const {userMiddleware} = require("../Backend/middleware/user.js");
+     const {userMiddleware} = require("../middleware/user.js");
 
 
 const userRouter = Router();
@@ -97,11 +98,22 @@ userRouter.post("/signin" , async function (req , res){
     }
 })
 
-userRouter.get("/purchases" , function (req , res){
+userRouter.get("/purchases" ,userMiddleware, async function (req , res){
+
+    const userId = req.userId;
+   
+
+    const purchases = await purchaseModel.find({
+        userId,
+       
+    })
+
      res.json({
-        msg : "user purchased course"
+       purchases
     })
 })
+
+
 
 
 module.exports={

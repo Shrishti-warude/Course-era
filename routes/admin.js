@@ -1,12 +1,12 @@
 const { Router } = require("express");
-const { adminModel } = require("../DB.js");
+const { adminModel, courseModel } = require("../DB.js");
 
 const bcrypt = require("bcrypt");
  const {z} = require("zod")
  const jwt = require("jsonwebtoken");
-const {JWT_SECRET_admin} = require("../config.js");
+const JWT_SECRET_admin = process.env.JWT_SECRET_admin;
 
- const {adminMiddlewear} = require("../middlewear/admin.js");
+ const {adminMiddleware} = require("../middleware/admin.js");
 const course = require("./course.js");
 
 const adminRouter = Router();
@@ -39,10 +39,11 @@ adminRouter.post("/signup" , async function(req , res){
    
       let errorthrown = false;
       try{const hashedpassword =await bcrypt.hash(password , 5);
+        console.log("Hashed password :- ");
        console.log(hashedpassword);
       await adminModel.create({
            email : email,
-           password : password,
+           password : hashedpassword,
            firstName : firstName,
            lastName : lastName
        })
@@ -77,11 +78,11 @@ adminRouter.post("/signin" , async function(req,res){
           })
           return 
       }
-      const comparePassword = bcrypt.compare(password , admin.password);
+      const comparePassword = await bcrypt.compare(password , admin.password);
   
       if(comparePassword){
           const token = jwt.sign({
-              id :admin._id.toString()
+      id :admin._id // admin variable me jo email ke sath pura object aya he usme se _id  ek id nam ke variable me chala jayengqa
           }, JWT_SECRET_admin);
           res.json({
               token : token
@@ -94,33 +95,55 @@ adminRouter.post("/signin" , async function(req,res){
       }
 })
 
-adminRouter.post("/addCourse" ,adminMiddlewear, async function(req , res){
+adminRouter.post("/addCourse" ,adminMiddleware, async function(req , res){
     const adminId = req.adminId;
-     const { title , decription , imageURL , price} = req.body;
+     const { title , description , imageURL , price} = req.body;
 
-     await courseModel.create({
+    
+     const course =  await courseModel.create({
         title,
-        decription,
+        description,
         imageURL,
         price,
        creatorId : adminId
      })
-
+     
      res.json({
         msg : "course created",
         courseId : course._id
      })
 })
 
-adminRouter.put("/courseUpdate" , function (req , res){
-    res.json({
-        msg:"course updated"
-    })
+adminRouter.put("/courseUpdate" ,adminMiddleware, async function (req , res){
+   const adminId = req.adminId;
+     const { title , description , imageURL , price , courseId} = req.body;
+
+     const course = await courseModel.updateOne({
+       _id : courseId,
+       creatorId : adminId
+     } , {
+         title,
+        description,
+        imageURL,
+        price,
+       creatorId : adminId
+     })
+
+     res.json({
+        msg : "course updated",
+        // courseId : course._id
+     })
 })
 
-adminRouter.get("/allCourses" , function(req , res){
+adminRouter.get("/allCourses", adminMiddleware,async function(req , res){
+    const adminId = req.adminId;
+
+    const courses = await courseModel.find({
+        creatorId : adminId
+    })
     res.json({
-        msg : "get all added courses"
+        msg : "get all added courses",
+        courses
     })
 })
 

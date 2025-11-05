@@ -1,7 +1,7 @@
 const jwt = require("jsonwebtoken");
-const {JWT_SECRET_user} = require("../config.js");
+const JWT_SECRET_user = process.env.JWT_SECRET_user;
 
-function userMiddlewear(req , res , next){
+function userMiddleware(req , res , next){
     const token = req.headers.token;
     const decode = jwt.verify(token  , JWT_SECRET_user);
     if(decode){
@@ -16,5 +16,5 @@ function userMiddlewear(req , res , next){
 }
 
 module.exports = {
-    userMiddlewear
+    userMiddleware
 }
